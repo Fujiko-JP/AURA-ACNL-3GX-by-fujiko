@@ -16,10 +16,6 @@ CFLAGS      := -g -Wall -O2 -mword-relocations -fomit-frame-pointer -ffunction-s
 CFLAGS      += $(INCLUDE) -D__3DS__
 CXXFLAGS    := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 ASFLAGS     := -g $(ARCH)
-LDFLAGS     := -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map) -T3gx.ld
-
-LIBS        := -lctrpf -lctru -lm
-LIBDIRS     := libctrpf $(DEVKITPRO)/libctru
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 
@@ -35,8 +31,8 @@ SFILES      := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 
 export OFILES   := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o)
 export INCLUDE  := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
-                   $(foreach dir,$(LIBDIRS),-I$(dir)/include)
-export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
+                   $(foreach dir,$(LIBDIRS),-I$(CURDIR)/$(dir)/include)
+export LIBPATHS := -L$(CURDIR)/libctrpf/lib -L$(DEVKITPRO)/libctru/lib
 
 .PHONY: $(BUILD) clean all
 
@@ -51,6 +47,9 @@ clean:
 	@rm -fr $(BUILD) $(TARGET).3gx
 
 else
+
+LDFLAGS     := -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map) -T$(TOPDIR)/3gx.ld
+LIBS        := -lctrpf -lctru -lm
 
 $(OUTPUT).3gx: $(OUTPUT).elf
 	@3gxtool -d $< $(TOPDIR)/plugin.plgInfo $@
