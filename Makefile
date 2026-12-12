@@ -4,6 +4,13 @@ SOURCES     := source
 INCLUDES    := includes libctrpf/include
 DATA        := data
 
+export PREFIX := $(DEVKITARM)/bin/arm-none-eabi-
+export CC     := $(PREFIX)gcc
+export CXX    := $(PREFIX)g++
+export AS     := $(PREFIX)as
+export AR     := $(PREFIX)ar
+export OBJCOPY := $(PREFIX)objcopy
+
 ARCH        := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS      := -g -Wall -O2 -mword-relocations -fomit-frame-pointer -ffunction-sections $(ARCH)
 CFLAGS      += $(INCLUDE) -D__3DS__
