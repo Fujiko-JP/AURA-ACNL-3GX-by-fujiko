@@ -17,12 +17,13 @@ jobs:
 
       - name: Build libctrpf and install 3gxtool
         run: |
-          apt-get update && apt-get install -y git wget
-          git clone --depth 1 https://github.com/Nanquitas/CTRPluginFramework.git /tmp/ctrpf
-          make -C /tmp/ctrpf -j$(nproc)
+          apt-get update && apt-get install -y git wget unzip
+          git clone --depth 1 https://github.com/PabloMK7/CTRPluginFramework.git /tmp/ctrpf
+          make -C /tmp/ctrpf/Library -j$(nproc)
           mkdir -p libctrpf/lib
           cp -r /tmp/ctrpf/Library/include libctrpf/include
           find /tmp/ctrpf -name "libctrpf*.a" -exec cp {} libctrpf/lib/libctrpf.a \;
+          wget -q https://github.com/PabloMK7/3gxtool/releases/latest/download/3gxtool-linux -O /usr/local/bin/3gxtool || \
           wget -q https://github.com/Nanquitas/3gxtool/releases/latest/download/3gxtool-linux -O /usr/local/bin/3gxtool
           chmod +x /usr/local/bin/3gxtool
 
