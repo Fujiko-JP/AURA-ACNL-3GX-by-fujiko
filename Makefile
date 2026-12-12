@@ -1,7 +1,7 @@
 TARGET      := AURA-ACNL
 BUILD       := build
 SOURCES     := source
-INCLUDES    := includes libctrpf/include
+INCLUDES    := includes
 DATA        := data
 
 export PREFIX := $(DEVKITARM)/bin/arm-none-eabi-
@@ -10,6 +10,8 @@ export CXX    := $(PREFIX)g++
 export AS     := $(PREFIX)as
 export AR     := $(PREFIX)ar
 export OBJCOPY := $(PREFIX)objcopy
+
+export PATH := $(DEVKITPRO)/tools/bin:$(DEVKITARM)/bin:$(PATH)
 
 ARCH        := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS      := -g -Wall -O2 -mword-relocations -fomit-frame-pointer -ffunction-sections $(ARCH)
@@ -31,8 +33,10 @@ SFILES      := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 
 export OFILES   := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o)
 export INCLUDE  := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
-                   $(foreach dir,$(LIBDIRS),-I$(CURDIR)/$(dir)/include)
-export LIBPATHS := -L$(CURDIR)/libctrpf/lib -L$(DEVKITPRO)/libctru/lib
+                   -I$(DEVKITPRO)/libctrpf/include \
+                   -I$(DEVKITPRO)/libctru/include
+export LIBPATHS := -L$(DEVKITPRO)/libctrpf/lib \
+                   -L$(DEVKITPRO)/libctru/lib
 
 .PHONY: $(BUILD) clean all
 
