@@ -23,18 +23,12 @@ jobs:
           mkdir -p libctrpf/include libctrpf/lib
           HPP_PATH=$(find /tmp/tpl -name "CTRPluginFramework.hpp" | head -n 1)
           LIB_PATH=$(find /tmp/tpl -name "libctrpf*.a" | head -n 1)
-          if [ -n "$HPP_PATH" ]; then
-            cp -r "$(dirname "$HPP_PATH")"/* libctrpf/include/
-          fi
-          if [ -n "$LIB_PATH" ]; then
-            cp "$LIB_PATH" libctrpf/lib/libctrpf.a
-          fi
+          cp -r "$(dirname "$HPP_PATH")"/* libctrpf/include/
+          cp "$LIB_PATH" libctrpf/lib/libctrpf.a
           if ! command -v 3gxtool >/dev/null 2>&1; then
             TOOL_PATH=$(find /tmp/tpl -name "3gxtool*" -type f | head -n 1)
-            if [ -n "$TOOL_PATH" ]; then
-              cp "$TOOL_PATH" /usr/local/bin/3gxtool
-              chmod +x /usr/local/bin/3gxtool
-            fi
+            cp "$TOOL_PATH" /usr/local/bin/3gxtool
+            chmod +x /usr/local/bin/3gxtool
           fi
 
       - name: Compile 3GX Plugin
