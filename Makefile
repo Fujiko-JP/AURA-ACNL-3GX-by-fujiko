@@ -33,9 +33,9 @@ SFILES      := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 
 export OFILES   := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o)
 export INCLUDE  := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
-                   -I$(DEVKITPRO)/libctrpf/include \
+                   -I$(CURDIR)/libctrpf/include \
                    -I$(DEVKITPRO)/libctru/include
-export LIBPATHS := -L$(DEVKITPRO)/libctrpf/lib \
+export LIBPATHS := -L$(CURDIR)/libctrpf/lib \
                    -L$(DEVKITPRO)/libctru/lib
 
 .PHONY: $(BUILD) clean all
