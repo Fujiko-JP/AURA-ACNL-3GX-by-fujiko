@@ -15,17 +15,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install libctrpf and 3gxtool
+      - name: Build libctrpf and install 3gxtool
         run: |
           apt-get update && apt-get install -y git wget
-          git clone --depth 1 https://github.com/Nanquitas/CTRPluginFramework-BlankTemplate.git /tmp/tpl
-          mkdir -p libctrpf
-          INC_DIR=$(find /tmp/tpl -type d -name "include" | grep -i ctrpf | head -n 1)
-          LIB_DIR=$(find /tmp/tpl -type d -name "lib" | grep -i ctrpf | head -n 1)
-          if [ -z "$INC_DIR" ]; then INC_DIR=$(find /tmp/tpl -type d -name "include" | head -n 1); fi
-          if [ -z "$LIB_DIR" ]; then LIB_DIR=$(find /tmp/tpl -type d -name "lib" | head -n 1); fi
-          cp -r "$INC_DIR" libctrpf/include
-          cp -r "$LIB_DIR" libctrpf/lib
+          git clone --depth 1 https://github.com/Nanquitas/CTRPluginFramework.git /tmp/ctrpf
+          make -C /tmp/ctrpf -j$(nproc)
+          mkdir -p libctrpf/lib
+          cp -r /tmp/ctrpf/Library/include libctrpf/include
+          find /tmp/ctrpf -name "libctrpf*.a" -exec cp {} libctrpf/lib/libctrpf.a \;
           wget -q https://github.com/Nanquitas/3gxtool/releases/latest/download/3gxtool-linux -O /usr/local/bin/3gxtool
           chmod +x /usr/local/bin/3gxtool
 
