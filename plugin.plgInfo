@@ -1,0 +1,11 @@
+Author: AURA-DEV
+Version: 1.0.0
+Title: AURA-ACNL ULTIMATE
+Summary: Next-Gen ACNL Plugin (JPN / amiibo+ / Pretendo)
+Description: |
+  Gokiro, Kenjii & Vapecord All-In-One + Custom Variables & Pretendo Support
+Compatibility: Console
+MemorySize: 5MiB
+Targets:
+  - 0004000000086200
+  - 0004000000198D00
