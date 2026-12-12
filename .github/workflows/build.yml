@@ -1,44 +1,49 @@
-name: Build AURA-ACNL 3GX
+name: Build fujiko 3GX
 
 on:
   push:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: devkitpro/devkitarm:latest
-
+    container: devkitpro/devkitarm:latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup CTRPF and 3gxtool
+      - name: Install libctrpf and 3gxtool
+        shell: bash
         run: |
-          dkp-pacman -Sy --noconfirm 3gxtool || true
-          apt-get update && apt-get install -y git
-          GIT_TERMINAL_PROMPT=0 git clone --depth 1 https://github.com/Nanquitas/CTRPluginFramework-BlankTemplate.git /tmp/tpl
-          mkdir -p libctrpf/include libctrpf/lib
-          HPP_FILE=$(find /tmp/tpl -name "CTRPluginFramework.hpp" | head -n 1)
-          LIB_FILE=$(find /tmp/tpl -name "libctrpf*.a" | head -n 1)
-          echo "Found HPP: $HPP_FILE"
-          echo "Found LIB: $LIB_FILE"
-          cp -r "$(dirname "$HPP_FILE")"/* libctrpf/include/
-          cp "$LIB_FILE" libctrpf/lib/libctrpf.a
-          if ! command -v 3gxtool >/dev/null 2>&1; then
-            TOOL_FILE=$(find /tmp/tpl -name "3gxtool*" -type f | head -n 1)
-            cp "$TOOL_FILE" /usr/local/bin/3gxtool
-            chmod +x /usr/local/bin/3gxtool
+          set -eux
+          command -v dkp-pacman || export PATH=/opt/devkitpro/pacman/bin:$PATH
+          CONF=/opt/devkitpro/pacman/etc/pacman.conf
+          grep -Fxq "[thepixellizeross-lib]" $CONF || printf '\n[thepixellizeross-lib]\nServer = https://thepixellizeross.gitlab.io/packages/any\nSigLevel = Optional\n' >> $CONF
+          grep -Fxq "[thepixellizeross-linux]" $CONF || printf '\n[thepixellizeross-linux]\nServer = https://thepixellizeross.gitlab.io/packages/x86_64/linux\nSigLevel = Optional\n' >> $CONF
+          dkp-pacman -Sy --noconfirm
+          dkp-pacman -S --noconfirm --needed 3ds-dev
+          dkp-pacman -S --noconfirm --needed libctrpf
+          dkp-pacman -S --noconfirm --needed 3gxtool
+
+      - name: Locate files
+        shell: bash
+        run: |
+          set -eux
+          A=$(find /opt/devkitpro -name libctrpf.a | head -n1)
+          H=$(find /opt/devkitpro -name CTRPluginFramework.hpp | head -n1)
+          T=$(find /opt/devkitpro -name 3gxtool -type f | head -n1)
+          test -n "$A" && test -n "$H" && test -n "$T"
+          echo "CTRPF_LIB_DIR=$(dirname "$A")" >> $GITHUB_ENV
+          echo "CTRPF_INC_DIR=$(dirname "$H")" >> $GITHUB_ENV
+          echo "GXTOOL=$T" >> $GITHUB_ENV
+          if [ ! -f 3gx.ld ]; then
+            L=$(find /opt/devkitpro -name 3gx.ld | head -n1)
+            test -n "$L" && cp "$L" 3gx.ld
           fi
 
-      - name: Compile 3GX Plugin
-        run: |
-          make -j$(nproc)
+      - name: Build
+        run: make -j2
 
-      - name: Upload 3GX Artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: AURA-ACNL-3GX
+          name: plugin-3gx
           path: "*.3gx"
