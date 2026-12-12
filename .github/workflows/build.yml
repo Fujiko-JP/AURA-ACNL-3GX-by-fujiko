@@ -1,4 +1,4 @@
-name: Build AURA-ACNL 3GX
+name: Build AURA-ACNL 3GX by fujiko
 
 on:
   push:
@@ -17,10 +17,18 @@ jobs:
 
       - name: Install libctrpf and 3gxtool
         run: |
-          apt-get update && apt-get install -y wget unzip
-          wget -q https://github.com/Nanquitas/CTRPluginFramework-BlankTemplate/archive/refs/heads/master.zip -O template.zip
-          unzip -q template.zip
-          cp -r CTRPluginFramework-BlankTemplate-master/libctrpf ./libctrpf
+          apt-get update && apt-get install -y wget unzip curl jq
+          mkdir -p libctrpf
+          CTRPF_URL=$(curl -s https://api.github.com/repos/Nanquitas/CTRPluginFramework/releases/latest | jq -r '.assets[] | select(.name | endswith(".zip") or endswith(".tar.gz")) | .browser_download_url' | head -n 1)
+          if [ -n "$CTRPF_URL" ]; then
+            wget -q "$CTRPF_URL" -O ctrpf_pkg
+            unzip -q ctrpf_pkg -d libctrpf || tar -xzf ctrpf_pkg -C libctrpf
+          else
+            wget -q https://github.com/Nanquitas/CTRPluginFramework-BlankTemplate/archive/refs/heads/master.zip -O template.zip
+            unzip -q template.zip
+            find CTRPluginFramework-BlankTemplate-master -maxdepth 3 -name "include" -exec cp -r {} libctrpf/ \;
+            find CTRPluginFramework-BlankTemplate-master -maxdepth 3 -name "lib" -exec cp -r {} libctrpf/ \;
+          fi
           wget -q https://github.com/Nanquitas/3gxtool/releases/latest/download/3gxtool-linux -O /usr/local/bin/3gxtool
           chmod +x /usr/local/bin/3gxtool
 
