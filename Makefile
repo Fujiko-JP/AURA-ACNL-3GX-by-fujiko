@@ -21,11 +21,11 @@ OBJCOPY := $(PREFIX)objcopy
 
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 COMMON := -Os -mword-relocations -fomit-frame-pointer -ffunction-sections -fno-strict-aliasing -Wall $(ARCH)
-INCLUDES := -I$(CURDIR)/$(SRCDIR) -I$(CTRPF_INC_DIR) -I$(CTRULIB)/include
+INCLUDES := -I$(CURDIR)/$(SRCDIR) -I$(CTRPF_INC_DIR) -I$(CTRULIB)/include -I$(CTRULIB)/include/3ds -I$(DEVKITPRO)/portlibs/3ds/include
 CFLAGS := $(COMMON) -D__3DS__ $(INCLUDES)
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 LDFLAGS := -T $(CURDIR)/$(LDSCRIPT) $(ARCH) -Os -Wl,--gc-sections,--strip-discarded,--strip-debug
-LIBPATHS := -L$(CTRPF_LIB_DIR) -L$(CTRULIB)/lib
+LIBPATHS := -L$(CTRPF_LIB_DIR) -L$(CTRULIB)/lib -L$(DEVKITPRO)/portlibs/3ds/lib
 LIBS := -lctrpf -lctru -lm
 
 SRCS := $(shell find $(SRCDIR) -type f \( -name '*.c' -o -name '*.cpp' \))
