@@ -1,67 +1,54 @@
-TARGET      := AURA-ACNL
-BUILD       := build
-SOURCES     := source
-INCLUDES    := includes
-DATA        := data
+.SUFFIXES:
+.RECIPEPREFIX := >
 
-export PREFIX := $(DEVKITARM)/bin/arm-none-eabi-
-export CC     := $(PREFIX)gcc
-export CXX    := $(PREFIX)g++
-export AS     := $(PREFIX)as
-export AR     := $(PREFIX)ar
-export OBJCOPY := $(PREFIX)objcopy
+DEVKITPRO ?= /opt/devkitpro
+DEVKITARM ?= $(DEVKITPRO)/devkitARM
+CTRULIB ?= $(DEVKITPRO)/libctru
+CTRPF_INC_DIR ?= $(DEVKITPRO)/libctrpf/include
+CTRPF_LIB_DIR ?= $(DEVKITPRO)/libctrpf/lib
+GXTOOL ?= 3gxtool
 
-export PATH := $(DEVKITPRO)/tools/bin:$(DEVKITARM)/bin:$(PATH)
+TARGET := ACNL-Plugin
+PLGINFO := plugin.plgInfo
+LDSCRIPT := 3gx.ld
+SRCDIR := source
+BUILD := build
 
-ARCH        := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
-CFLAGS      := -g -Wall -O2 -mword-relocations -fomit-frame-pointer -ffunction-sections $(ARCH)
-CFLAGS      += $(INCLUDE) -D__3DS__
-CXXFLAGS    := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
-ASFLAGS     := -g $(ARCH)
+PREFIX := $(DEVKITARM)/bin/arm-none-eabi-
+CC := $(PREFIX)gcc
+CXX := $(PREFIX)g++
+OBJCOPY := $(PREFIX)objcopy
 
-ifneq ($(BUILD),$(notdir $(CURDIR)))
+ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
+COMMON := -Os -mword-relocations -fomit-frame-pointer -ffunction-sections -fno-strict-aliasing -Wall $(ARCH)
+INCLUDES := -I$(CURDIR)/$(SRCDIR) -I$(CTRPF_INC_DIR) -I$(CTRULIB)/include
+CFLAGS := $(COMMON) -D__3DS__ $(INCLUDES)
+CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
+LDFLAGS := -T $(CURDIR)/$(LDSCRIPT) $(ARCH) -Os -Wl,--gc-sections,--strip-discarded,--strip-debug
+LIBPATHS := -L$(CTRPF_LIB_DIR) -L$(CTRULIB)/lib
+LIBS := -lctrpf -lctru -lm
 
-export OUTPUT   := $(CURDIR)/$(TARGET)
-export TOPDIR   := $(CURDIR)
-export VPATH    := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
-                   $(foreach dir,$(DATA),$(CURDIR)/$(dir))
-export DEPSDIR  := $(CURDIR)/$(BUILD)
+SRCS := $(shell find $(SRCDIR) -type f \( -name '*.c' -o -name '*.cpp' \))
+OBJS := $(patsubst %,$(BUILD)/%.o,$(SRCS))
 
-CFILES      := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-CPPFILES    := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
-SFILES      := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
+all: $(TARGET).3gx
 
-export OFILES   := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o)
-export INCLUDE  := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
-                   -I$(CURDIR)/libctrpf/include \
-                   -I$(DEVKITPRO)/libctru/include
-export LIBPATHS := -L$(CURDIR)/libctrpf/lib \
-                   -L$(DEVKITPRO)/libctru/lib
+$(BUILD)/%.cpp.o: %.cpp
+> @mkdir -p $(dir $@)
+> $(CXX) -MMD -MP $(CXXFLAGS) -c $< -o $@
 
-.PHONY: $(BUILD) clean all
+$(BUILD)/%.c.o: %.c
+> @mkdir -p $(dir $@)
+> $(CC) -MMD -MP $(CFLAGS) -c $< -o $@
 
-all: $(BUILD)
+$(BUILD)/$(TARGET).elf: $(OBJS) $(LDSCRIPT)
+> $(CXX) $(LDFLAGS) $(OBJS) $(LIBPATHS) $(LIBS) -o $@
 
-$(BUILD):
-	@[ -d $@ ] || mkdir -p $@
-	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
+$(TARGET).3gx: $(BUILD)/$(TARGET).elf $(PLGINFO)
+> $(GXTOOL) -d -s $< $(PLGINFO) $@ || { $(OBJCOPY) -O binary $< $(BUILD)/$(TARGET).bin && $(GXTOOL) -d -s $(BUILD)/$(TARGET).bin $(PLGINFO) $@; }
 
 clean:
-	@echo clean ...
-	@rm -fr $(BUILD) $(TARGET).3gx
+> rm -rf $(BUILD) *.3gx
 
-else
-
-LDFLAGS     := -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map) -T$(TOPDIR)/3gx.ld
-LIBS        := -lctrpf -lctru -lm
-
-$(OUTPUT).3gx: $(OUTPUT).elf
-	@3gxtool -d $< $(TOPDIR)/plugin.plgInfo $@
-	@echo "built ... $(notdir $@)"
-
-$(OUTPUT).elf: $(OFILES)
-	@$(CXX) $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
-
--include $(DEPSDIR)/*.d
-
-endif
+-include $(OBJS:.o=.d)
+.PHONY: all clean
